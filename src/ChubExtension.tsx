@@ -118,11 +118,15 @@ export class ChubExtension extends Extension<InitStateType, ChatStateType, Messa
             this.image = '';
         }
         this.visited = chatState != null ? deserializeVisited(chatState.visited) : {};
-        this.trail = chatState != null && chatState.trail != null
-            ? chatState.trail
-            : [{posX: this.userLocation.posX, posY: this.userLocation.posY}];
+        this.trail = chatState != null && chatState.trail != null ? chatState.trail : [];
         this.stalker = chatState != null && chatState.stalker != null ? chatState.stalker : null;
         this.captured = chatState != null && chatState.captured === true;
+        if (this.trail.length === 0) {
+            this.trail = [{posX: this.userLocation.posX, posY: this.userLocation.posY}];
+        }
+        if (this.stalker == null) {
+            this.placeStalker();
+        }
         this.visit();
     }
 
@@ -140,6 +144,13 @@ export class ChubExtension extends Extension<InitStateType, ChatStateType, Messa
         if (d <= 1) return this.pickLine('close');
         if (d <= 3) return rare ? this.pickLine('rare') : this.pickLine('mid');
         return rare ? this.pickLine('rare') : this.pickLine('far');
+    }
+
+    placeStalker() {
+        const here = {posX: this.userLocation.posX, posY: this.userLocation.posY};
+        this.trail = Array.from({length: this.startDistance + 1}, () => ({...here}));
+        this.stalker = {...here};
+        this.stalkerSeen = false;
     }
 
     serializeVisited() {
@@ -221,16 +232,11 @@ export class ChubExtension extends Extension<InitStateType, ChatStateType, Messa
         if (!this.won() && !this.quit) {
             if (moved && this.captured) {
                 this.captured = false;
-                this.stalker = null;
-                this.stalkerSeen = false;
+                this.placeStalker();
             }
 
             if (this.stalker == null) {
-                if (this.trail.length > this.startDistance) {
-                    const t = this.trail[this.trail.length - 1 - this.startDistance];
-                    this.stalker = {...t};
-                    this.stalkerSeen = false;
-                }
+                this.placeStalker();
             } else {
                 let idx = this.trail.findIndex(p => p.posX === this.stalker!.posX && p.posY === this.stalker!.posY);
                 if (idx < 0) {
@@ -340,7 +346,9 @@ export class ChubExtension extends Extension<InitStateType, ChatStateType, Messa
             if (this.stalker != null) {
                 const idx = this.trail.findIndex(p => p.posX === this.stalker!.posX && p.posY === this.stalker!.posY);
                 const dist = idx >= 0 ? this.trail.length - 1 - idx : 0;
-                systemMessage += this.captured ? "\n\n*she has you.*" : `\n\n*${this.lineForDistance(dist)}*`;
+                systemMessage += this.captured
+                    ? "\n\n*she has you.*"
+                    : `\n\n*${this.lineForDistance(dist)}* · ${dist} paces`;
             }
         }
         return {
