@@ -87,7 +87,7 @@ export class ChubExtension extends Extension<InitStateType, ChatStateType, Messa
         this.quit = false;
         this.lastLine = null;
         this.stalkerSeen = false;
-        this.size = config != null && config.hasOwnProperty('size') && config.size != null ? config.size : 15;
+        this.size = config != null && config.hasOwnProperty('size') && config.size != null ? config.size : 20;
         if(initState != null && initState.hasOwnProperty('maze') && initState.maze != null) {
             this.maze = initState.maze
             this.size = this.maze.length;
@@ -106,7 +106,7 @@ export class ChubExtension extends Extension<InitStateType, ChatStateType, Messa
         }
         this.startDistance = config != null && config.hasOwnProperty('startDistance') && config.startDistance != null
             ? config.startDistance
-            : Math.max(4, Math.floor(this.size / 3));
+            : 8;
         this.startDistance = Math.min(this.startDistance, this.size - 2);
         this.mazeId = Object.keys(characters).filter(charId => characters[charId].name == 'The Maze')[0];
         if(messageState != null) {
