@@ -29,7 +29,6 @@ export function solve(
     startY = 0,
 ): Set<string> {
     const visited = {};
-    // Mark all cells as unvisited:
     for (let x = 0; x < maze.length; x++) {
         visited[x] = [];
         for (let y = 0; y < maze[x].length; y++) {
@@ -65,17 +64,15 @@ export function solve(
 
 export function deserializeVisited(obj: any): { [key: number]: Set<number> } {
     const visited: { [key: number]: Set<number> } = {};
+    if (obj == null) return visited;
+    const src = obj.visited != null ? obj.visited : obj;
 
-    for (const key in obj.visited) {
-        if (Object.prototype.hasOwnProperty.call(obj.visited, key)) {
+    for (const key in src) {
+        if (Object.prototype.hasOwnProperty.call(src, key)) {
             const keyNumber = parseInt(key, 10);
-            const value = obj.visited[key];
-
-            if (value instanceof Set) {
-                visited[keyNumber] = value as Set<number>;
-            } else {
-                visited[keyNumber] = new Set();
-            }
+            if (isNaN(keyNumber)) continue;
+            const value = src[key];
+            visited[keyNumber] = Array.isArray(value) ? new Set(value) : new Set();
         }
     }
 

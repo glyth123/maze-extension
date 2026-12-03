@@ -2,12 +2,12 @@ import React, {useEffect, useRef} from 'react';
 import {checkNeighbours, solve} from "./solver.ts";
 import {MazeCell, MazeGrid, MazeWall, removeWalls, show} from "./maze.ts";
 
-const SquareMaze = ({ grid, userLocation, quit }) => {
+const SquareMaze = ({ grid, userLocation, quit, stalker }) => {
     const canvasRef = useRef(null);
 
     useEffect(() => {
-        drawMaze(grid, userLocation, quit);
-    }, [grid, userLocation.posX, userLocation.posY, quit]);
+        drawMaze(grid, userLocation, quit, stalker);
+    }, [grid, userLocation.posX, userLocation.posY, quit, stalker?.posX, stalker?.posY]);
 
     return <canvas ref={canvasRef} className={quit ? "maze quit" : "maze playing"} />;
 };
@@ -25,7 +25,7 @@ export const generateMaze = (rows, columns): MazeGrid => {
     return maze.grid;
 };
 
-const drawMaze = (grid, userLocation, quit: boolean) => {
+const drawMaze = (grid, userLocation, quit: boolean, stalker) => {
     const canvas: HTMLCanvasElement = document.querySelector('.maze');
     const ctx = canvas.getContext('2d');
     const size = 500;
@@ -41,7 +41,6 @@ const drawMaze = (grid, userLocation, quit: boolean) => {
 
     const cellSize = size / rows;
 
-    // Calculate the translation offset to center the user's location
     const offsetX = (scaledSize - size) / 2 - (userLocation.posY * cellSize * zoomScale - size / 2) - cellSize/2;
     const offsetY = (scaledSize - size) / 2 - (userLocation.posX * cellSize * zoomScale - size / 2) - cellSize/2;
     let solution = null;
@@ -57,6 +56,21 @@ const drawMaze = (grid, userLocation, quit: boolean) => {
             const inside = r === userLocation.posX && c === userLocation.posY;
             show(grid[r][c], size, rows, columns, inside, solution, ctx);
         }
+    }
+
+    if (stalker != null) {
+        const sx = (stalker.posY * size) / columns + cellSize / 2;
+        const sy = (stalker.posX * size) / rows + cellSize / 2;
+        const r = Math.max(4, cellSize * 0.34);
+        ctx.beginPath();
+        ctx.arc(sx, sy, r + 3, 0, Math.PI * 2);
+        ctx.strokeStyle = 'mediumorchid';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.fillStyle = 'mediumorchid';
+        ctx.fill();
     }
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);

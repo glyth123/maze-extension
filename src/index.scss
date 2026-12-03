@@ -5,8 +5,6 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-// Ensure that everything is transparent,
-// so that the chat page can be seen through the extension
 * {
   background-color: transparent !important;
   overflow: hidden !important;
@@ -37,9 +35,6 @@ main {
 canvas {
   border: 0;
 }
-canvas.no-border {
-  border: none;
-}
 
 img {
   align-items: center;
@@ -63,32 +58,14 @@ img {
   background-color: darkolivegreen;
 }
 
-
-// Take full height if screen is wider
 @media (min-aspect-ratio: 1/1) {
-  img {
-    width: 100vw;
-  }
-  .quit {
-    height: 100vh;
-  }
-  .playing {
-    width: 100vh;
-  }
+  img { width: 100vw; }
+  .quit { height: 100vh; }
+  .playing { width: 100vh; }
 }
 
-// Take full width if screen is taller
 @media (max-aspect-ratio: 1/1) {
-  img {
-    height: 100vh;
-  }
-  .quit {
-    width: 100vw;
-  }
-  .playing {
-    height: 100vh;
-  }
+  img { height: 100vh; }
+  .quit { width: 100vw; }
+  .playing { height: 100vh; }
 }
-
-
-
