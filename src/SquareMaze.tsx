@@ -61,16 +61,24 @@ const drawMaze = (grid, userLocation, quit: boolean, stalker) => {
     if (stalker != null) {
         const sx = (stalker.posY * size) / columns + cellSize / 2;
         const sy = (stalker.posX * size) / rows + cellSize / 2;
-        const r = Math.max(4, cellSize * 0.34);
+        const tx = (userLocation.posY * size) / columns + cellSize / 2;
+        const ty = (userLocation.posX * size) / rows + cellSize / 2;
+        const ang = Math.atan2(ty - sy, tx - sx);
+        const r = Math.max(6, cellSize * 0.42);
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(ang);
         ctx.beginPath();
-        ctx.arc(sx, sy, r + 3, 0, Math.PI * 2);
-        ctx.strokeStyle = 'mediumorchid';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.moveTo(r, 0);
+        ctx.lineTo(-r * 0.7, r * 0.62);
+        ctx.lineTo(-r * 0.7, -r * 0.62);
+        ctx.closePath();
         ctx.fillStyle = 'mediumorchid';
         ctx.fill();
+        ctx.strokeStyle = '#e9c8ff';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.restore();
     }
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
