@@ -206,6 +206,7 @@ export class ChubExtension extends Extension<InitStateType, ChatStateType, Messa
     async beforePrompt(userMessage: Message): Promise<Partial<ExtensionResponse<ChatStateType, MessageStateType>>> {
         const {content, anonymizedId, isBot, promptForId} = userMessage;
         let moved = false;
+        let steps = 0;
         const lowerString = content.toLowerCase();
         Object.values(MazeWall).forEach(wall => {
             if(lowerString.includes(wall)) {
@@ -228,6 +229,7 @@ export class ChubExtension extends Extension<InitStateType, ChatStateType, Messa
                             break;
                     }
                     moved = true;
+                    steps++;
                     this.visit();
                 }
             }
@@ -248,7 +250,10 @@ export class ChubExtension extends Extension<InitStateType, ChatStateType, Messa
             }
             if (this.stalker != null) {
                 if (!this.captured) {
-                    this.stalker = this.stepToward(this.stalker);
+                    const n = Math.max(1, steps);
+                    for (let i = 0; i < n; i++) {
+                        this.stalker = this.stepToward(this.stalker);
+                    }
                 }
                 dist = this.distanceTo(this.stalker);
                 if (dist <= 0 && !this.captured) {
