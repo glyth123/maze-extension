@@ -90,8 +90,8 @@ export function show(cell: MazeCell, size, rows, columns, inside, solution: Set<
         ctx.fillRect(x + 1, y + 1, (size / columns) + width, (size / rows) + width);
     }
     if(inside) {
-        ctx.fillStyle = 'indianred';
-        ctx.fillRect(x + 10, y + 10, (size /columns) - 20, (size/rows) - 20);
+        ctx.fillStyle = '#ff4040';
+        ctx.fillRect(x + 5, y + 5, (size / columns) - 10, (size / rows) - 10);
     } else if (solution != null && solution.has(`${cell.rowNum}-${cell.colNum}`)) {
         ctx.fillStyle = 'orange';
         ctx.fillRect(x + 10, y + 10, (size /columns) - 20, (size/rows) - 20);
