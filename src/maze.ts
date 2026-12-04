@@ -22,7 +22,7 @@ export interface MazeCell {
 }
 
 export function canMove(direction: MazeWall, cell: MazeCell, moved: boolean, userLocation, size) {
-    if(!cell.walls[direction] && (!moved || (cell.walls[SIDES[direction][0]] && cell.walls[SIDES[direction][0]]))) {
+    if(!cell.walls[direction] && (!moved || (cell.walls[SIDES[direction][0]] && cell.walls[SIDES[direction][1]]))) {
         switch (direction) {
             case MazeWall.right:
                 return userLocation.posY < size - 1;
