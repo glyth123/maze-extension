@@ -12,7 +12,7 @@ type ConfigType = { size?: number | null, imagePromptPrefix?: string | null, sta
 type ChatStateType = {
     visited: {[key: number]: Set<number>}
     trail: {posX: number, posY: number}[]
-    stalker: {posX: number, posY: number} | null
+    dist: number
     captured: boolean
 }
 
@@ -21,9 +21,7 @@ type InitStateType = {
 };
 
 const STALKER_LINES = {
-    first: [
-        "you are being stalked.",
-    ],
+    first: ["you are being stalked."],
     far: [
         "something is behind you.",
         "there is something in the shadows, watching.",
@@ -45,11 +43,7 @@ const STALKER_LINES = {
         "if you turned now you would already be inside her reach.",
         "the hedge between you hides nothing.",
     ],
-    onYou: [
-        "she has you.",
-        "her hand closes around you.",
-        "there is nowhere left to step.",
-    ],
+    onYou: ["she has you.", "her hand closes around you.", "there is nowhere left to step."],
     rare: [
         "there's another tall female in the shadows... wait. is that the same girl?",
         "you pass a gap and she is ahead of you, and then behind you. the same girl. surely.",
@@ -67,7 +61,7 @@ export class ChubExtension extends Extension<InitStateType, ChatStateType, Messa
     image: string
     visited: {[key: number]: Set<number>}
     trail: {posX: number, posY: number}[]
-    stalker: {posX: number, posY: number} | null
+    dist: number
     captured: boolean
     stalkerSeen: boolean
     lastLine: string | null
@@ -76,14 +70,7 @@ export class ChubExtension extends Extension<InitStateType, ChatStateType, Messa
 
     constructor(data: InitialData<InitStateType, ChatStateType, MessageStateType, ConfigType>) {
         super(data);
-        const {
-            characters,
-            users,
-            config,
-            messageState,
-            chatState,
-            initState
-        } = data;
+        const {characters, users, config, messageState, chatState, initState} = data;
         this.quit = false;
         this.lastLine = null;
         this.stalkerSeen = false;
@@ -120,14 +107,11 @@ export class ChubExtension extends Extension<InitStateType, ChatStateType, Messa
         }
         this.visited = chatState != null ? deserializeVisited(chatState.visited) : {};
         this.trail = chatState != null && chatState.trail != null ? chatState.trail : [];
-        this.stalker = chatState != null && chatState.stalker != null ? chatState.stalker : null;
-        this.captured = chatState != null && chatState.captured === true;
         if (this.trail.length === 0) {
             this.trail = [{posX: this.userLocation.posX, posY: this.userLocation.posY}];
         }
-        if (this.stalker == null) {
-            this.placeStalker();
-        }
+        this.dist = chatState != null && typeof chatState.dist === 'number' ? chatState.dist : this.startDistance;
+        this.captured = chatState != null && chatState.captured === true;
         this.visit();
     }
 
@@ -147,11 +131,9 @@ export class ChubExtension extends Extension<InitStateType, ChatStateType, Messa
         return rare ? this.pickLine('rare') : this.pickLine('far');
     }
 
-    placeStalker() {
-        const here = {posX: this.userLocation.posX, posY: this.userLocation.posY};
-        this.trail = Array.from({length: this.startDistance + 1}, () => ({...here}));
-        this.stalker = {...here};
-        this.stalkerSeen = false;
+    stalkerCell() {
+        const i = this.trail.length - 1 - this.dist;
+        return i >= 0 ? this.trail[i] : null;
     }
 
     serializeVisited() {
@@ -166,7 +148,7 @@ export class ChubExtension extends Extension<InitStateType, ChatStateType, Messa
             error: null,
             initState: { maze: this.maze },
             messageState: {userLocation: {...this.userLocation}, image: this.image},
-            chatState: {visited: this.serializeVisited() as any, trail: this.trail, stalker: this.stalker, captured: this.captured},
+            chatState: {visited: this.serializeVisited() as any, trail: this.trail, dist: this.dist, captured: this.captured},
         };
     }
 
@@ -178,12 +160,7 @@ export class ChubExtension extends Extension<InitStateType, ChatStateType, Messa
     }
 
     async beforePrompt(userMessage: Message): Promise<Partial<ExtensionResponse<ChatStateType, MessageStateType>>> {
-        const {
-            content,
-            anonymizedId,
-            isBot,
-            promptForId
-        } = userMessage;
+        const {content, anonymizedId, isBot, promptForId} = userMessage;
         let moved = false;
         const lowerString = content.toLowerCase();
         Object.values(MazeWall).forEach(wall => {
@@ -228,34 +205,19 @@ export class ChubExtension extends Extension<InitStateType, ChatStateType, Messa
         }
 
         let caught = false;
-        let stalkerDist = 0;
 
         if (!this.won() && !this.quit) {
             if (moved && this.captured) {
                 this.captured = false;
-                this.placeStalker();
+                this.dist = this.startDistance;
+                this.stalkerSeen = false;
             }
-
-            if (this.stalker == null) {
-                this.placeStalker();
-            } else {
-                let idx = this.trail.findIndex(p => p.posX === this.stalker!.posX && p.posY === this.stalker!.posY);
-                if (idx < 0) {
-                    idx = Math.max(0, this.trail.length - 1 - this.startDistance);
-                    this.stalker = {...this.trail[idx]};
-                }
-                stalkerDist = this.trail.length - 1 - idx;
-
-                if (!this.captured) {
-                    if (stalkerDist > 0) {
-                        this.stalker = {...this.trail[idx + 1]};
-                        stalkerDist -= 1;
-                    }
-                    if (stalkerDist <= 0) {
-                        caught = true;
-                        this.captured = true;
-                        this.stalker = {...this.userLocation};
-                    }
+            if (!this.captured) {
+                if (this.dist > 0) this.dist -= 1;
+                if (this.dist <= 0) {
+                    this.dist = 0;
+                    caught = true;
+                    this.captured = true;
                 }
             }
         }
@@ -268,16 +230,16 @@ export class ChubExtension extends Extension<InitStateType, ChatStateType, Messa
             extensionMessage = "-- Important System Note: the player(s) have given up and quit. The way out is now revealed to them, but they have lost forever. --";
         } else if (caught) {
             extensionMessage = `-- Important System Note: ${this.pickLine('onYou')} The stalker has reached {{user}} in this tile and takes hold of them. Write the encounter here: slow, silent, inevitable, and explicit. She does not speak. She does not dissolve. End on her still holding {{user}}, and leave the maze open behind her. --`;
-        } else if (this.stalker != null && !this.stalkerSeen) {
+        } else if (!this.stalkerSeen) {
             this.stalkerSeen = true;
-            extensionMessage = `-- Important System Note: ${this.pickLine('first')} A tall female is ${stalkerDist} paces behind {{user}} in the corridor. Describe her at the edge of sight. She does not speak and does not dissolve. --`;
-        } else if (this.stalker != null) {
-            extensionMessage = `-- Important System Note: ${this.lineForDistance(stalkerDist)} She is ${stalkerDist} paces behind. --`;
+            extensionMessage = `-- Important System Note: ${this.pickLine('first')} She is ${this.dist} paces behind {{user}} in the corridor. Describe her at the edge of sight. She does not speak and does not dissolve. --`;
+        } else {
+            extensionMessage = `-- Important System Note: ${this.lineForDistance(this.dist)} She is ${this.dist} paces behind. --`;
         }
         return {
             extensionMessage,
             messageState: {userLocation: {...this.userLocation}, image: this.image},
-            chatState: {visited: this.serializeVisited() as any, trail: this.trail, stalker: this.stalker, captured: this.captured},
+            chatState: {visited: this.serializeVisited() as any, trail: this.trail, dist: this.dist, captured: this.captured},
             modifiedMessage,
             error: null
         };
@@ -288,11 +250,7 @@ export class ChubExtension extends Extension<InitStateType, ChatStateType, Messa
     }
 
     async afterResponse(botMessage: Message): Promise<Partial<ExtensionResponse<ChatStateType, MessageStateType>>> {
-        const {
-            content,
-            anonymizedId,
-            isBot
-        } = botMessage;
+        const {content, anonymizedId, isBot} = botMessage;
         let modifiedMessage = null;
         let systemMessage = "";
         if(anonymizedId == this.mazeId) {
@@ -337,25 +295,27 @@ export class ChubExtension extends Extension<InitStateType, ChatStateType, Messa
                     avail.push('right');
                 }
                 if(!this.quit) {
+                    avail.push('wait');
                     avail.push('quit');
                 } else {
                     avail.push('retry');
                 }
                 systemMessage += `[ ${avail.join(', ')} ]`;
+                if (!this.quit && !this.captured) {
+                    systemMessage += ` · ${this.dist} paces`;
+                }
                 systemMessage += "\n```";
             }
-            if (this.stalker != null) {
-                const idx = this.trail.findIndex(p => p.posX === this.stalker!.posX && p.posY === this.stalker!.posY);
-                const dist = idx >= 0 ? this.trail.length - 1 - idx : 0;
+            if (!this.won() && !this.quit) {
                 systemMessage += this.captured
                     ? "\n\n*she has you.*"
-                    : `\n\n*${this.lineForDistance(dist)}* · ${dist} paces`;
+                    : `\n\n*${this.lineForDistance(this.dist)}*`;
             }
         }
         return {
             extensionMessage: null,
             messageState: {userLocation: {...this.userLocation}, image: this.image},
-            chatState: {visited: this.serializeVisited() as any, trail: this.trail, stalker: this.stalker, captured: this.captured},
+            chatState: {visited: this.serializeVisited() as any, trail: this.trail, dist: this.dist, captured: this.captured},
             modifiedMessage,
             systemMessage,
             error: null
@@ -379,7 +339,7 @@ export class ChubExtension extends Extension<InitStateType, ChatStateType, Messa
 
     render(): ReactElement {
         return <>
-            <SquareMaze grid={this.maze} userLocation={this.userLocation} quit={this.quit || this.won()} stalker={this.stalker} />
+            <SquareMaze grid={this.maze} userLocation={this.userLocation} quit={this.quit || this.won()} stalker={this.stalkerCell()} />
             {this.image != null && this.image != '' && <img src={this.image} />}
         </>
     }
