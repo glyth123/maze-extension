@@ -317,6 +317,15 @@ export class ChubExtension extends Extension<InitStateType, ChatStateType, Messa
             extensionMessage = `-- Important System Note: ${this.lineForDistance(dist)} She is ${dist} paces behind. --`;
         }
 
+        return {
+            extensionMessage,
+            messageState: {userLocation: {...this.userLocation}, image: this.image},
+            chatState: {visited: this.serializeVisited() as any, stalker: this.stalker, captured: this.captured, capturedTurns: this.capturedTurns, stalkerSeen: this.stalkerSeen},
+            modifiedMessage,
+            error: null
+        };
+    }
+
     won() {
         return this.userLocation.posX == 0 || this.userLocation.posY == 0 || this.userLocation.posY == this.size - 1 || this.userLocation.posX == this.size - 1;
     }
