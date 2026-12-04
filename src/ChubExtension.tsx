@@ -72,7 +72,7 @@ export class ChubExtension extends Extension<InitStateType, ChatStateType, Messa
         this.quit = false;
         this.lastLine = null;
         this.stalkerSeen = false;
-        this.size = config != null && config.hasOwnProperty('size') && config.size != null ? config.size : 30;
+        this.size = 20;
         if(initState != null && initState.hasOwnProperty('maze') && initState.maze != null) {
             this.maze = initState.maze
             this.size = this.maze.length;
@@ -89,9 +89,7 @@ export class ChubExtension extends Extension<InitStateType, ChatStateType, Messa
         } else {
             this.imagePromptPrefix = 'Highest quality, 8K, digital art, ';
         }
-        this.startDistance = config != null && config.hasOwnProperty('startDistance') && config.startDistance != null
-            ? config.startDistance
-            : 3;
+        this.startDistance = config != null && config.this.startDistance = 3;
         this.startDistance = Math.min(this.startDistance, this.size - 2);
         const charIds = Object.keys(characters);
         this.mazeId = charIds.filter(charId => !characters[charId].isRemoved)[0] ?? charIds[0];
