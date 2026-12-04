@@ -6,7 +6,8 @@ const SquareMaze = ({ grid, userLocation, quit, stalker }) => {
     const canvasRef = useRef(null);
 
     useEffect(() => {
-        drawMaze(grid, userLocation, quit, stalker);
+        if (canvasRef.current == null) return;
+        drawMaze(canvasRef.current, grid, userLocation, quit, stalker);
     }, [grid, userLocation.posX, userLocation.posY, quit, stalker?.posX, stalker?.posY]);
 
     return <canvas ref={canvasRef} className={quit ? "maze quit" : "maze playing"} />;
@@ -25,8 +26,7 @@ export const generateMaze = (rows, columns): MazeGrid => {
     return maze.grid;
 };
 
-const drawMaze = (grid, userLocation, quit: boolean, stalker) => {
-    const canvas: HTMLCanvasElement = document.querySelector('.maze');
+const drawMaze = (canvas: HTMLCanvasElement, grid, userLocation, quit: boolean, stalker) => {
     const ctx = canvas.getContext('2d');
     const size = 500;
     let zoomScale = 1.5;
