@@ -64,7 +64,7 @@ const drawMaze = (grid, userLocation, quit: boolean, stalker) => {
         const tx = (userLocation.posY * size) / columns + cellSize / 2;
         const ty = (userLocation.posX * size) / rows + cellSize / 2;
         const ang = Math.atan2(ty - sy, tx - sx);
-        const r = Math.max(6, cellSize * 0.42);
+        const r = Math.max(6, cellSize * 0.28);
         ctx.save();
         ctx.translate(sx, sy);
         ctx.rotate(ang);
