@@ -303,27 +303,19 @@ export class ChubExtension extends Extension<InitStateType, ChatStateType, Messa
         let modifiedMessage = null;
         let extensionMessage = null;
         if(this.won()) {
-            extensionMessage = "-- Important System Note: the player(s) have reached the exit of The Maze! Game Won! --";
+            extensionMessage = "-- Important System Note: {{user}} has reached the exit. Game Won. --";
         } else if (this.quit) {
-            extensionMessage = "-- Important System Note: the player(s) have given up and quit. The way out is now revealed to them, but they have lost forever. --";
+            extensionMessage = "-- Important System Note: {{user}} gave up. The way out is revealed. --";
         } else if (caught) {
-            extensionMessage = `-- Important System Note: ${this.pickLine('onYou')} The stalker has reached {{user}} in this tile and takes hold of them. Write the encounter here: slow, silent, inevitable, and explicit. She does not speak. She does not dissolve. End on her still holding {{user}}, and leave the maze open behind her. --`;
+            extensionMessage = `-- Important System Note: ${this.pickLine('onYou')} She has reached {{user}} and takes hold of them. --`;
         } else if (!this.stalkerSeen) {
             this.stalkerSeen = true;
-            extensionMessage = `-- Important System Note: ${this.pickLine('first')} She is ${dist} paces behind {{user}} in the corridor. Describe her at the edge of sight. She does not speak and does not dissolve. --`;
+            extensionMessage = `-- Important System Note: ${this.pickLine('first')} She is ${dist} paces behind. --`;
         } else if (this.captured) {
-            extensionMessage = `-- Important System Note: she still has hold of {{user}} and is walking them through the hedge with her. Continue the encounter. She does not speak. --`;
+            extensionMessage = `-- Important System Note: she still has hold of {{user}}. --`;
         } else {
-            extensionMessage = `-- Important System Note: ${this.lineForDistance(dist)} --`;
+            extensionMessage = `-- Important System Note: ${this.lineForDistance(dist)} She is ${dist} paces behind. --`;
         }
-        return {
-            extensionMessage,
-            messageState: {userLocation: {...this.userLocation}, image: this.image},
-            chatState: {visited: this.serializeVisited() as any, stalker: this.stalker, captured: this.captured, capturedTurns: this.capturedTurns, stalkerSeen: this.stalkerSeen},
-            modifiedMessage,
-            error: null
-        };
-    }
 
     won() {
         return this.userLocation.posX == 0 || this.userLocation.posY == 0 || this.userLocation.posY == this.size - 1 || this.userLocation.posX == this.size - 1;
@@ -361,8 +353,10 @@ export class ChubExtension extends Extension<InitStateType, ChatStateType, Messa
                 }).catch(() => {});
             }
             const atEdge = this.userLocation.posX == 0 || this.userLocation.posY == 0 || this.userLocation.posX >= this.maze.length - 1 || this.userLocation.posY >= this.maze[0].length - 1;
-            if (atEdge || this.quit) {
-                systemMessage = "```\n" + (atEdge ? "Maze Complete." : "You gave up.") + "\n[ reset ]\n```";
+            if (atEdge) {
+                systemMessage = "```\nMaze Complete.\n[ reset ]\n```";
+            } else if (this.quit) {
+                systemMessage = "```\nYou gave up.\n[ retry, reset ]\n```";
             } else {
                 let avail = [];
                 systemMessage = "```\nAvailable Directions:\n";
