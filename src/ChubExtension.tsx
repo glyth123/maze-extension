@@ -108,7 +108,8 @@ export class ChubExtension extends Extension<InitStateType, ChatStateType, Messa
             ? config.startDistance
             : 8;
         this.startDistance = Math.min(this.startDistance, this.size - 2);
-        this.mazeId = Object.keys(characters).filter(charId => characters[charId].name == 'The Maze')[0];
+        const charIds = Object.keys(characters);
+        this.mazeId = charIds.filter(charId => !characters[charId].isRemoved)[0] ?? charIds[0];
         if(messageState != null) {
             this.userLocation = messageState.userLocation;
             this.image = messageState.image;
