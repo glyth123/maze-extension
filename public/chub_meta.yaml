@@ -1,8 +1,8 @@
 project_name: "Maze Viewer"
 
-tagline: "A dynamically-generated simple maze UI."
+tagline: "A dynamically-generated simple maze UI with something following you."
 
-creator_notes: "Just a simple maze."
+creator_notes: "A hedge maze you walk by typing directions. Something starts three paces behind you and closes every turn."
 
 visibility: 'UNLISTED'
 
@@ -12,37 +12,18 @@ tags:
   - 'Extension'
   - 'Maze'
 
-needs_config: false
+needs_config: true
 config_schema:
   type: object
   title: Maze Configuration
   description: Settings for the maze extension.
   properties:
-    size:
-      title: "Maze Size"
-      description: "The number of tiles wide (and tall) the maze is. You start in the center."
-      type: integer
-      minimum: 3
-      maximum: 60
-      default: 15
-      multipleOf: 3
     imagePromptPrefix:
       type: string
       maxLength: 400
       title: "Image Prompt Prefix"
-      description: "Experimental, may do nothing. A prefix to use for generated images."
+      description: "A prefix to use for generated images."
       default: "Highest quality, 8K, digital art, "
-    startDistance:
-      title: "Stalker Head Start"
-      description: "How many paces behind the stalker starts. It closes one pace per turn."
-      type: integer
-      minimum: 2
-      maximum: 20
-      default: 5
-  required:
-    - size
-    - imagePromptPrefix
-    - startDistance
 
 needs_history: true
 state_schema:
