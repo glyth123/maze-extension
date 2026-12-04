@@ -89,7 +89,7 @@ export class ChubExtension extends Extension<InitStateType, ChatStateType, Messa
         } else {
             this.imagePromptPrefix = 'Highest quality, 8K, digital art, ';
         }
-        this.startDistance = config != null && config.this.startDistance = 3;
+        this.startDistance = 3;
         this.startDistance = Math.min(this.startDistance, this.size - 2);
         const charIds = Object.keys(characters);
         this.mazeId = charIds.filter(charId => !characters[charId].isRemoved)[0] ?? charIds[0];
